@@ -223,10 +223,16 @@
             transition: background 0.2s, transform 0.1s; 
             border: 1px solid #e2e8f0;
         }
-        .contact-link:hover { 
-            background: #e2e8f0; 
+        .contact-link:hover {
+            background: #e2e8f0;
             transform: translateY(-2px);
         }
+
+        /* --- Recent Updates --- */
+        .updates-content { max-width: 560px; max-height: 80vh; overflow-y: auto; text-align: left; }
+        .updates-content h3 { margin: 25px 0 5px 0; color: #0f172a; font-size: 1rem; }
+        .updates-content ul { margin: 0; padding-left: 20px; color: #475569; }
+        .updates-content li { margin-bottom: 10px; }
     </style>
 </head>
 <body>
@@ -239,7 +245,8 @@
             
             <div class="header-actions">
                 <span class="badge">Open Source Hub</span>
-                <button class="contact-btn" onclick="openContactModal()">✉️ Contact Me</button>
+                <button class="contact-btn" onclick="openModal('contact-modal')">✉️ Contact Me</button>
+                <button class="contact-btn" onclick="openModal('updates-modal')">📝 Recent Updates</button>
             </div>
         </div>
     </div>
@@ -376,7 +383,7 @@
 
     <div id="contact-modal" class="modal-overlay">
         <div class="modal-content">
-            <span class="close-modal" onclick="closeContactModal()">✖</span>
+            <span class="close-modal" onclick="closeModal('contact-modal')">✖</span>
             <h2 style="margin-top: 0; color: #0f172a;">Let's Connect</h2>
             <p style="color: #64748b; margin-bottom: 25px;">Feel free to reach out if you need help with these tools, have feature requests, or just want to chat about platform design!</p>
             
@@ -389,20 +396,35 @@
         </div>
     </div>
 
+    <div id="updates-modal" class="modal-overlay">
+        <div class="modal-content updates-content">
+            <span class="close-modal" onclick="closeModal('updates-modal')">✖</span>
+            <h2 style="margin-top: 0; color: #0f172a;">Recent Updates</h2>
+            <p style="color: #64748b; margin: 0;">Bug fixes and improvements to the tools. Newest first.</p>
+
+            <!-- Add new entries at the top -->
+            <h3>18 December 2026</h3>
+            <ul>
+                <li><b>🐛 Event RSS Reader:</b> events now appear in date order, soonest first. Before this fix they appeared in the order they were published on TargetConnect.</li>
+                <li><b>⚡ Event RSS Reader &amp; Event Calendar:</b> the widgets now read your TargetConnect feed directly instead of through a third-party service (rss2json). That service only passed on 10 events, so some events were missing. Every event in your feed now shows.</li>
+                <li><b>ℹ️ Already using these widgets?</b> Generate the code again from the builder and re-upload it to get these fixes.</li>
+            </ul>
+        </div>
+    </div>
+
     <script>
-        function openContactModal() {
-            document.getElementById('contact-modal').style.display = 'flex';
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
         }
-        
-        function closeContactModal() {
-            document.getElementById('contact-modal').style.display = 'none';
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
         }
-        
+
         // Close modal if user clicks outside of the modal content box
         window.onclick = function(event) {
-            const modal = document.getElementById('contact-modal');
-            if (event.target == modal) {
-                closeContactModal();
+            if (event.target.classList.contains('modal-overlay')) {
+                closeModal(event.target.id);
             }
         }
     </script>

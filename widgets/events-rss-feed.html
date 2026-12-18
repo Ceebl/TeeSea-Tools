@@ -163,15 +163,19 @@
 
     <script>
         const rssUrl = 'https://sunderland.targetconnect.net/content/rss/allevents';
-        const proxyUrl = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssUrl);
-
         async function fetchEvents() {
             try {
-                const response = await fetch(proxyUrl);
-                const data = await response.json();
-                
-                if (data && data.items) {
-                    renderEvents(data.items);
+                // TargetConnect serves its RSS with CORS enabled, so no proxy (and no 10-item cap)
+                const response = await fetch(rssUrl);
+                const xml = new DOMParser().parseFromString(await response.text(), 'text/xml');
+                const items = [...xml.querySelectorAll('item')].map(i => ({
+                    title: i.querySelector('title')?.textContent || '',
+                    link: i.querySelector('link')?.textContent || '',
+                    description: i.querySelector('description')?.textContent || ''
+                }));
+
+                if (items.length > 0) {
+                    renderEvents(items);
                 } else {
                     showError();
                 }
@@ -183,7 +187,8 @@
 
         function renderEvents(items) {
             const track = document.getElementById('events-track');
-            track.innerHTML = ''; 
+            track.innerHTML = '';
+            const cards = [];
 
             items.forEach(item => {
                 const dDoc = new DOMParser().parseFromString(item.description, "text/html");
@@ -231,6 +236,7 @@
                 let displayMonth = "TBC";
                 let displayDay = "--";
                 let displayTime = "Time TBC";
+                let sortTime = Infinity; // undated events go last
 
                 if (rawDateStr) {
                     const cleanDateStr = rawDateStr.replace(' at ', ' ');
@@ -241,6 +247,8 @@
                         displayMonth = dateObj.toLocaleString('en-GB', { month: 'short' }).toUpperCase();
                         displayDay = dateObj.getDate();
                         displayTime = dateParts.slice(1).join(' ').trim() || "All Day";
+                        const [h, m] = (dateParts[1] || '').split(':');
+                        sortTime = dateObj.setHours(+h || 0, +m || 0);
                     }
                 }
 
@@ -266,8 +274,10 @@
                     <p class="event-desc">${briefDesc}</p>
                 `;
 
-                track.appendChild(card);
+                cards.push({ sortTime, card });
             });
+
+            cards.sort((a, b) => a.sortTime - b.sortTime).forEach(c => track.appendChild(c.card));
         }
 
         function showError() {

@@ -19,6 +19,11 @@
         }
         .header-divider { height: 2px; background-color: #ffffff; width: 100%; max-width: 650px; margin: 10px 0; }
         .badge { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+        .updates-btn { background: #ffffff; color: #0069fa; border: none; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; cursor: pointer; margin-left: 8px; }
+        #updates { border: none; border-radius: 12px; padding: 30px; max-width: 560px; width: 90%; color: #475569; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        #updates::backdrop { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(3px); }
+        #updates h3 { margin: 15px 0 5px 0; color: #0f172a; font-size: 1rem; }
+        #updates li { margin-bottom: 10px; }
 
         /* --- Layout --- */
         .workspace { display: flex; gap: 30px; padding: 25px; max-width: 1600px; margin: 0 auto; align-items: flex-start; }
@@ -57,8 +62,21 @@
             <div class="header-divider"></div>
             <p>Design a beautiful, responsive card widget using your TargetConnect Events RSS feed.</p>
             <span class="badge">Universal Edition 1.0</span>
+            <button class="updates-btn" onclick="document.getElementById('updates').showModal()">📝 Recent Updates</button>
         </div>
     </header>
+
+    <dialog id="updates" closedby="any">
+        <h2>Recent Updates</h2>
+        <!-- Add new entries at the top -->
+        <h3>18 December 2026</h3>
+        <ul>
+            <li><b>🐛 Date order:</b> events now appear in date order, soonest first. Before this fix they appeared in the order they were published on TargetConnect.</li>
+            <li><b>⚡ All events now show:</b> the widget reads your TargetConnect feed directly instead of through a third-party service (rss2json), which only passed on 10 events.</li>
+            <li><b>ℹ️ Already using this widget?</b> Copy the code again from this page and re-upload it to get these fixes.</li>
+        </ul>
+        <form method="dialog"><button class="copy-btn">Close</button></form>
+    </dialog>
 
     <div class="workspace">
         <div class="panel-left">
@@ -209,13 +227,17 @@ ${layoutCSS}
                 return;
             }
 
-            const proxyUrl = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssInput);
-
             try {
-                const response = await fetch(proxyUrl);
-                const data = await response.json();
-                if (data && data.items && data.items.length > 0) {
-                    renderEvents(data.items, track);
+                // TargetConnect serves its RSS with CORS enabled, so no proxy (and no 10-item cap)
+                const response = await fetch(rssInput);
+                const xml = new DOMParser().parseFromString(await response.text(), 'text/xml');
+                const items = [...xml.querySelectorAll('item')].map(i => ({
+                    title: i.querySelector('title')?.textContent || '',
+                    link: i.querySelector('link')?.textContent || '',
+                    description: i.querySelector('description')?.textContent || ''
+                }));
+                if (items.length > 0) {
+                    renderEvents(items, track);
                 } else {
                     track.innerHTML = '<div class="loading">No upcoming events found.</div>';
                 }
@@ -226,7 +248,8 @@ ${layoutCSS}
         }
 
         function renderEvents(items, track) {
-            track.innerHTML = ''; 
+            track.innerHTML = '';
+            const cards = [];
 
             items.forEach(item => {
                 const dDoc = new DOMParser().parseFromString(item.description, "text/html");
@@ -262,6 +285,7 @@ ${layoutCSS}
                 let displayMonth = "TBC";
                 let displayDay = "--";
                 let displayTime = "Time TBC";
+                let sortTime = Infinity; // undated events go last
 
                 if (rawDateStr) {
                     const cleanDateStr = rawDateStr.replace(' at ', ' ');
@@ -272,6 +296,8 @@ ${layoutCSS}
                         displayMonth = dateObj.toLocaleString('en-GB', { month: 'short' }).toUpperCase();
                         displayDay = dateObj.getDate();
                         displayTime = dateParts.slice(1).join(' ').trim() || "All Day";
+                        const [h, m] = (dateParts[1] || '').split(':');
+                        sortTime = dateObj.setHours(+h || 0, +m || 0);
                     }
                 }
 
@@ -295,8 +321,10 @@ ${layoutCSS}
                     <p class="event-desc">\${briefDesc}</p>
                 \`;
 
-                track.appendChild(card);
+                cards.push({ sortTime, card });
             });
+
+            cards.sort((a, b) => a.sortTime - b.sortTime).forEach(c => track.appendChild(c.card));
         }
         fetchEvents();
     <\/script>
